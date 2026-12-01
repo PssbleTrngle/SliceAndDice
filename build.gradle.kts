@@ -79,11 +79,11 @@ dependencies {
 
     modImplementation(pack.modrinth.overweight.farming)
     modImplementation(pack.modrinth.farmers.delight)
-    modCompileOnly(pack.modrinth.create.enchantment.industry)
 
     if (!env.isCI) {
         modRuntimeOnly(libs.jei.forge)
 
+        modRuntimeOnly(pack.modrinth.create.enchantment.industry)
         modRuntimeOnly(pack.modrinth.blueprint)
         modRuntimeOnly(pack.modrinth.neapolitan)
         modRuntimeOnly(pack.modrinth.gallery)

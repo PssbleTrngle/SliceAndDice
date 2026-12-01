@@ -3,18 +3,23 @@ package com.possible_triangle.sliceanddice.compat
 import com.possible_triangle.sliceanddice.block.sprinkler.SprinkleBehaviour
 import com.possible_triangle.sliceanddice.config.Configs
 import net.minecraft.core.BlockPos
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.util.RandomSource
+import net.minecraft.world.entity.ExperienceOrb
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.phys.Vec3
 import net.minecraftforge.fluids.FluidStack
-import plus.dragons.createenchantmentindustry.content.contraptions.fluids.experience.ExperienceFluid
-import plus.dragons.createenchantmentindustry.entry.CeiFluids
+import net.minecraftforge.registries.ForgeRegistries
 import kotlin.math.roundToInt
 
 class CreateEnchantmentIndustryCompat private constructor() : SprinkleBehaviour {
     companion object {
         private val INSTANCE = CreateEnchantmentIndustryCompat()
+
+        private val EXPERIENCE_FLUIDS = setOf(
+            ResourceLocation(ModCompat.CREATE_ENCHANTMENT_INDUSTRY, "experience"),
+            ResourceLocation(ModCompat.CREATE_ENCHANTMENT_INDUSTRY, "hyper_experience"),
+        )
 
         fun ifLoaded(runnable: CreateEnchantmentIndustryCompat.() -> Unit) {
             ModCompat.ifLoaded(ModCompat.CREATE_ENCHANTMENT_INDUSTRY) {
@@ -39,7 +44,6 @@ class CreateEnchantmentIndustryCompat private constructor() : SprinkleBehaviour 
         val fluidUsed = Configs.SERVER.SPRINKLER_USAGE.get()
         val actingTicks = 13.toFloat()
         val players = range.getEntities(Player::class.java)
-        val experienceFluid = fluidStack.fluid as ExperienceFluid
 
         if (players.isEmpty()) {
             val blocks = ArrayList<BlockPos>()
@@ -50,22 +54,19 @@ class CreateEnchantmentIndustryCompat private constructor() : SprinkleBehaviour 
             }
             val fluidToDrop = (fluidUsed.toFloat() / actingTicks) / blocks.size.toFloat()
             blocks.forEach { pos ->
-                experienceFluid.drop(world, pos.center, fluidToDrop.roundToInt())
+                ExperienceOrb.award(world, pos.center, fluidToDrop.roundToInt())
             }
         } else {
             val fluidPerPlayer = (fluidUsed.toFloat() / actingTicks) / players.size.toFloat()
             players.forEach { player ->
-                experienceFluid.awardOrDrop(player, world, player.position(), Vec3.ZERO, fluidPerPlayer.roundToInt())
+                ExperienceOrb.award(world, player.position(), fluidPerPlayer.roundToInt())
             }
         }
 
     }
 
     fun registerSprinkleBehaviour() {
-        SprinkleBehaviour.register({
-            it.fluid.fluidType == CeiFluids.EXPERIENCE.type ||
-            it.fluid.fluidType == CeiFluids.HYPER_EXPERIENCE.type
-       }, INSTANCE)
+        SprinkleBehaviour.register({ ForgeRegistries.FLUIDS.getKey(it.fluid) in EXPERIENCE_FLUIDS }, INSTANCE)
     }
 
 }
